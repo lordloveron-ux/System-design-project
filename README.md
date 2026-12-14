@@ -1,37 +1,20 @@
 # Digital LEAP Internship Management System
 
-**Limkokwing University of Creative Technology (Sierra Leone)** — Centralized enterprise platform for managing student internships from registration through placement, weekly logbooks, supervision, site visitations, 60/40 assessments & certificates, report submission, and management reporting.
+**Limkokwing University of Creative Technology (Sierra Leone)** — Centralized enterprise platform for managing student internships from registration through placement, weekly logbooks, academic supervision, site visitations, 60/40 assessments & completion certificates, report submission, and institutional reporting.
+
+## Key Capabilities
+- **6-Role Access Control:** Student, LEAP Coordinator, Academic Supervisor, Host Supervisor, University Management, and System Admin.
+- **Full Internship Lifecycle:** Self-service registration, MoU-verified host organizations, opportunities & applications, placements, weekly student logbooks, site visitations, `.pdf`/`.docx` report reviews, and printable completion certificates.
+- **60/40 Standardized Grading:** Automated weighted scoring (`60%` Academic + `40%` Host) with letter grades (`A–F`), transcript view, and CSV/PDF exports.
+- **Enterprise Security:** Account lockout, rate limiting, short-lived JWT + refresh token rotation, CSRF protection, security headers, and self-service email password resets.
 
 ## Documentation
-- **[SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md):** Full architecture, 6-role RBAC matrix, ERD, API reference, security controls, and Neon backup/restore routine.
+- **[SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md):** Full architecture, 6-role RBAC matrix, ERD, API reference, security controls, and database backup/restore routine.
 - **[docs/system-design.md](./docs/system-design.md):** Conceptual & physical ER diagrams, data dictionary, and security design.
 
-## Setup (Next.js + Neon PostgreSQL)
-
-1. Create a `.env` file in the project root with your Neon PostgreSQL and JWT settings (plus optional Gmail SMTP for password resets and workflow emails):
-   ```env
-   DATABASE_URL="postgresql://..."
-   DIRECT_URL="postgresql://..."
-   JWT_SECRET="your-32-char-random-secret"
-
-   # Optional: Gmail SMTP for password reset & workflow notifications
-   SMTP_HOST="smtp.gmail.com"
-   SMTP_PORT="465"
-   SMTP_USER="your-email@gmail.com"
-   SMTP_PASS="your-16-char-app-password"
-   EMAIL_FROM="LEAP Office <your-email@gmail.com>"
-   NEXT_PUBLIC_APP_URL="http://localhost:3050"
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Push the Prisma schema to Neon PostgreSQL:
-   ```bash
-   npm run db:push
-   ```
-4. Start the development server:
-   ```bash
-   npx next dev --turbopack -p 3050
-   ```
-5. Open `http://localhost:3050` and sign in as System Admin (`admin@limkokwing.edu.sl` / `Leap@2026`), or register a Student / Host Supervisor account.
+## Quick Start
+```bash
+npm install
+npm run db:push
+npm run dev
+```
