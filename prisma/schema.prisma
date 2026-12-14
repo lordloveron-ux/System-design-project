@@ -1,0 +1,411 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  STUDENT
+  COORDINATOR
+  ACADEMIC_SUPERVISOR
+  HOST_SUPERVISOR
+  MANAGEMENT
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum ProgrammeLevel {
+  DIPLOMA
+  BACHELOR
+  MASTER
+}
+
+enum InternshipStatus {
+  NOT_APPLIED
+  APPLIED
+  PLACED
+  COMPLETED
+}
+
+enum MouStatus {
+  NONE
+  PENDING
+  SIGNED
+}
+
+enum OpportunityStatus {
+  OPEN
+  CLOSED
+  FILLED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PlacementStatus {
+  ACTIVE
+  COMPLETED
+  TERMINATED
+}
+
+enum VisitType {
+  ONSITE
+  VIRTUAL
+}
+
+enum VisitStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AssessorRole {
+  ACADEMIC_SUPERVISOR
+  HOST_SUPERVISOR
+}
+
+enum ReportType {
+  WEEKLY
+  MIDTERM
+  FINAL
+}
+
+enum ReportStatus {
+  SUBMITTED
+  REVIEWED
+  REVISION_REQUESTED
+}
+
+model User {
+  user_id               String     @id @default(uuid()) @db.Uuid
+  email                 String     @unique
+  password_hash         String
+  role                  UserRole
+  status                UserStatus @default(PENDING)
+  failed_login_attempts Int        @default(0)
+  locked_until          DateTime?
+  last_login            DateTime?
+  created_at            DateTime   @default(now())
+  updated_at            DateTime   @updatedAt
+
+  student             Student?
+  coordinator         Coordinator?
+  academic_supervisor AcademicSupervisor?
+  host_supervisor     HostSupervisor?
+  assessments         Assessment[]
+  notifications       Notification[]
+  audit_logs          AuditLog[]
+  refresh_tokens      RefreshToken[]
+  password_resets     PasswordResetToken[]
+
+  @@map("users")
+}
+
+model Faculty {
+  faculty_id String @id @default(uuid()) @db.Uuid
+  code       String @unique
+  name       String @unique
+
+  programmes           Programme[]
+  academic_supervisors AcademicSupervisor[]
+
+  @@map("faculties")
+}
+
+model Programme {
+  programme_id String         @id @default(uuid()) @db.Uuid
+  faculty_id   String         @db.Uuid
+  name         String
+  level        ProgrammeLevel
+
+  faculty  Faculty   @relation(fields: [faculty_id], references: [faculty_id], onDelete: Restrict)
+  students Student[]
+
+  @@map("programmes")
+}
+
+model Student {
+  student_id        String           @id @default(uuid()) @db.Uuid
+  user_id           String           @unique @db.Uuid
+  programme_id      String           @db.Uuid
+  student_number    String           @unique
+  full_name         String
+  phone             String?
+  year_of_study     Int
+  internship_status InternshipStatus @default(NOT_APPLIED)
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+
+  user         User          @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+  programme    Programme     @relation(fields: [programme_id], references: [programme_id], onDelete: Restrict)
+  applications Application[]
+
+  @@map("students")
+}
+
+model Coordinator {
+  coordinator_id String   @id @default(uuid()) @db.Uuid
+  user_id        String   @unique @db.Uuid
+  full_name      String
+  phone          String?
+  office         String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  user         User          @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+  applications Application[]
+
+  @@map("coordinators")
+}
+
+model AcademicSupervisor {
+  supervisor_id String   @id @default(uuid()) @db.Uuid
+  user_id       String   @unique @db.Uuid
+  faculty_id    String   @db.Uuid
+  full_name     String
+  phone         String?
+  max_students  Int      @default(10)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  user         User          @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+  faculty      Faculty       @relation(fields: [faculty_id], references: [faculty_id], onDelete: Restrict)
+  placements   Placement[]
+  supervisions Supervision[]
+  visits       Visit[]
+
+  @@map("academic_supervisors")
+}
+
+model HostOrganization {
+  host_id       String    @id @default(uuid()) @db.Uuid
+  name          String    @unique
+  sector        String
+  address       String
+  contact_email String
+  contact_phone String?
+  mou_status    MouStatus @default(NONE)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  host_supervisors HostSupervisor[]
+  opportunities    InternshipOpportunity[]
+
+  @@map("host_organizations")
+}
+
+model HostSupervisor {
+  host_supervisor_id String   @id @default(uuid()) @db.Uuid
+  host_id            String   @db.Uuid
+  user_id            String   @unique @db.Uuid
+  full_name          String
+  position           String
+  phone              String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  host       HostOrganization @relation(fields: [host_id], references: [host_id], onDelete: Restrict)
+  user       User             @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+  placements Placement[]
+
+  @@map("host_supervisors")
+}
+
+model InternshipOpportunity {
+  opportunity_id String            @id @default(uuid()) @db.Uuid
+  host_id        String            @db.Uuid
+  title          String
+  description    String
+  slots          Int
+  start_date     DateTime          @db.Date
+  end_date       DateTime          @db.Date
+  status         OpportunityStatus @default(OPEN)
+  created_at     DateTime          @default(now())
+  updated_at     DateTime          @updatedAt
+
+  host         HostOrganization @relation(fields: [host_id], references: [host_id], onDelete: Restrict)
+  applications Application[]
+
+  @@map("internship_opportunities")
+}
+
+model Application {
+  application_id String            @id @default(uuid()) @db.Uuid
+  student_id     String            @db.Uuid
+  opportunity_id String            @db.Uuid
+  coordinator_id String?           @db.Uuid
+  cover_letter   String?
+  applied_at     DateTime          @default(now())
+  status         ApplicationStatus @default(PENDING)
+
+  student     Student               @relation(fields: [student_id], references: [student_id], onDelete: Restrict)
+  opportunity InternshipOpportunity @relation(fields: [opportunity_id], references: [opportunity_id], onDelete: Restrict)
+  coordinator Coordinator?          @relation(fields: [coordinator_id], references: [coordinator_id], onDelete: Restrict)
+  placement   Placement?
+
+  @@unique([student_id, opportunity_id])
+  @@map("applications")
+}
+
+model Placement {
+  placement_id       String          @id @default(uuid()) @db.Uuid
+  application_id     String          @unique @db.Uuid
+  supervisor_id      String          @db.Uuid
+  host_supervisor_id String          @db.Uuid
+  start_date         DateTime        @db.Date
+  end_date           DateTime        @db.Date
+  status             PlacementStatus @default(ACTIVE)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
+
+  application     Application        @relation(fields: [application_id], references: [application_id], onDelete: Restrict)
+  supervisor      AcademicSupervisor @relation(fields: [supervisor_id], references: [supervisor_id], onDelete: Restrict)
+  host_supervisor HostSupervisor     @relation(fields: [host_supervisor_id], references: [host_supervisor_id], onDelete: Restrict)
+  supervisions    Supervision[]
+  visits          Visit[]
+  assessments     Assessment[]
+  reports         Report[]
+  logbooks        StudentLogbook[]
+
+  @@map("placements")
+}
+
+model Supervision {
+  supervision_id String   @id @default(uuid()) @db.Uuid
+  placement_id   String   @db.Uuid
+  supervisor_id  String   @db.Uuid
+  week_no        Int
+  comments       String
+  supervised_at  DateTime @default(now())
+
+  placement  Placement          @relation(fields: [placement_id], references: [placement_id], onDelete: Restrict)
+  supervisor AcademicSupervisor @relation(fields: [supervisor_id], references: [supervisor_id], onDelete: Restrict)
+
+  @@map("supervisions")
+}
+
+model Visit {
+  visit_id      String      @id @default(uuid()) @db.Uuid
+  placement_id  String      @db.Uuid
+  supervisor_id String      @db.Uuid
+  visit_date    DateTime
+  visit_type    VisitType
+  findings      String?
+  status        VisitStatus @default(SCHEDULED)
+
+  placement  Placement          @relation(fields: [placement_id], references: [placement_id], onDelete: Restrict)
+  supervisor AcademicSupervisor @relation(fields: [supervisor_id], references: [supervisor_id], onDelete: Restrict)
+
+  @@map("visits")
+}
+
+model Assessment {
+  assessment_id    String       @id @default(uuid()) @db.Uuid
+  placement_id     String       @db.Uuid
+  assessor_user_id String       @db.Uuid
+  assessor_role    AssessorRole
+  score            Decimal      @db.Decimal(5, 2)
+  comments         String?
+  assessed_at      DateTime     @default(now())
+
+  placement Placement @relation(fields: [placement_id], references: [placement_id], onDelete: Restrict)
+  assessor  User      @relation(fields: [assessor_user_id], references: [user_id], onDelete: Restrict)
+
+  @@unique([placement_id, assessor_role])
+  @@map("assessments")
+}
+
+model Report {
+  report_id    String       @id @default(uuid()) @db.Uuid
+  placement_id String       @db.Uuid
+  report_type  ReportType
+  file_url     String
+  status       ReportStatus @default(SUBMITTED)
+  feedback     String?
+  submitted_at DateTime     @default(now())
+
+  placement Placement @relation(fields: [placement_id], references: [placement_id], onDelete: Restrict)
+
+  @@map("reports")
+}
+
+model Notification {
+  notification_id String   @id @default(uuid()) @db.Uuid
+  user_id         String   @db.Uuid
+  message         String
+  is_read         Boolean  @default(false)
+  created_at      DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  log_id      String   @id @default(uuid()) @db.Uuid
+  user_id     String?  @db.Uuid
+  action      String
+  entity_name String
+  entity_id   String?  @db.Uuid
+  created_at  DateTime @default(now())
+
+  user User? @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+
+  @@map("audit_logs")
+}
+
+model RefreshToken {
+  token_id   String    @id @default(uuid()) @db.Uuid
+  user_id    String    @db.Uuid
+  token_hash String    @unique
+  expires_at DateTime
+  revoked_at DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  reset_id   String    @id @default(uuid()) @db.Uuid
+  user_id    String    @db.Uuid
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
+
+  @@map("password_resets")
+}
+
+model StudentLogbook {
+  logbook_id      String   @id @default(uuid()) @db.Uuid
+  placement_id    String   @db.Uuid
+  week_no         Int
+  activities      String
+  hours_worked    Int      @default(40)
+  status          String   @default("SUBMITTED")
+  supervisor_note String?
+  submitted_at    DateTime @default(now())
+
+  placement Placement @relation(fields: [placement_id], references: [placement_id], onDelete: Restrict)
+
+  @@unique([placement_id, week_no])
+  @@map("student_logbooks")
+}
+

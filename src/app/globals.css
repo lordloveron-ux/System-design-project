@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-orb-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(24px, 18px) scale(1.06);
+  }
+}
+
+@keyframes auth-orb-float-reverse {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-20px, -16px) scale(1.08);
+  }
+}
+
+@keyframes auth-grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 24px 24px;
+  }
+}
+
+.animate-auth-fade-up {
+  animation: auth-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-auth-fade-up-delay-1 {
+  animation: auth-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.animate-auth-fade-up-delay-2 {
+  animation: auth-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+.animate-auth-fade-up-delay-3 {
+  animation: auth-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+}
+
+.animate-auth-tab-in {
+  animation: auth-tab-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-auth-orb {
+  animation: auth-orb-float 14s ease-in-out infinite;
+}
+
+.animate-auth-orb-reverse {
+  animation: auth-orb-float-reverse 18s ease-in-out infinite;
+}
+
+.animate-auth-grid {
+  animation: auth-grid-drift 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-auth-fade-up,
+  .animate-auth-fade-up-delay-1,
+  .animate-auth-fade-up-delay-2,
+  .animate-auth-fade-up-delay-3,
+  .animate-auth-tab-in,
+  .animate-auth-orb,
+  .animate-auth-orb-reverse,
+  .animate-auth-grid {
+    animation: none !important;
+  }
+}
+
